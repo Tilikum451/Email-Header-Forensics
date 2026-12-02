@@ -6,8 +6,6 @@
 <title>Header Forensics</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4 L27 8 V16 C27 23 22 28 16 30 C10 28 5 23 5 16 V8 Z' fill='%23e3a83a'/%3E%3Cpath d='M10.5 16.5 L14 20 L22 11' stroke='%230a0d0e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
 <link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 4 L27 8 V16 C27 23 22 28 16 30 C10 28 5 23 5 16 V8 Z' fill='%23e3a83a'/%3E%3Cpath d='M10.5 16.5 L14 20 L22 11' stroke='%230a0d0e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#0a0d0e;
@@ -24,8 +22,8 @@
     --green:#5fc296;
     --cyan:#5ba8c4;
     --purple:#a67fd1;
-    --mono:'IBM Plex Mono',Consolas,monospace;
-    --disp:'Space Grotesk',sans-serif;
+    --mono:'Cascadia Mono',Consolas,'SF Mono',Menlo,ui-monospace,monospace;
+    --disp:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
   }
   *{box-sizing:border-box;}
   body{
@@ -329,6 +327,51 @@
   }
   .actions-out{display:flex;gap:8px;margin-top:14px;}
 
+  /* ---------- NOT-CHECKED NOTE ---------- */
+  .scope-note{
+    display:flex;gap:10px;align-items:flex-start;
+    background:rgba(91,168,196,.08);
+    border:1px solid rgba(91,168,196,.35);
+    border-radius:8px;
+    padding:12px 16px;
+    margin-bottom:22px;
+    font-size:12px;color:var(--ink-dim);line-height:1.55;
+  }
+  .scope-note b{color:var(--cyan);font-family:var(--disp);letter-spacing:.02em;}
+  .scope-note svg{width:18px;height:18px;flex-shrink:0;color:var(--cyan);margin-top:1px;}
+
+  /* ---------- HOW-TO / SETTINGS ---------- */
+  details.fold{
+    margin-top:12px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    background:var(--panel-raised);
+  }
+  details.fold summary{
+    cursor:pointer;
+    padding:9px 14px;
+    font-family:var(--disp);
+    font-size:12px;
+    font-weight:600;
+    letter-spacing:.03em;
+    color:var(--ink-dim);
+    list-style:none;
+  }
+  details.fold summary::-webkit-details-marker{display:none;}
+  details.fold summary::before{content:'+ ';color:var(--amber);}
+  details.fold[open] summary::before{content:'- ';}
+  details.fold .fold-body{padding:2px 16px 14px;font-size:12px;color:var(--ink-dim);}
+  details.fold h4{font-family:var(--disp);font-size:12px;color:var(--ink);margin:12px 0 4px;}
+  details.fold ol{margin:0;padding-left:20px;}
+  details.fold li{margin:2px 0;}
+  details.fold .warn{color:var(--amber);margin-top:12px;}
+  details.fold textarea{min-height:90px;margin-top:6px;}
+  .saved-msg{color:var(--green);font-size:11px;margin-left:8px;}
+
+  /* ---------- DRAG AND DROP ---------- */
+  .panel.dragover{border-color:var(--amber);box-shadow:0 0 0 2px rgba(227,168,58,.25);}
+  #fileInput{display:none;}
+
   ::selection{background:rgba(227,168,58,.3);}
 </style>
 </head>
@@ -346,17 +389,61 @@
     <span class="tag">Authentication &amp; provenance<br>analysis — runs locally</span>
   </div>
 
-  <div class="panel">
-    <textarea id="input" placeholder="Paste the full raw email header — and body, if you have it — from View Source / Show Original in your mail client…"></textarea>
+  <div class="panel" id="dropZone">
+    <textarea id="input" placeholder="Paste the full raw email header (and body, if you have it) from View Source / Show Original in your mail client, or drop a saved .eml file here."></textarea>
     <div class="row">
       <button onclick="analyze()">Analyze Header</button>
+      <button class="ghost" onclick="document.getElementById('fileInput').click()">Open .eml file</button>
       <button class="ghost" onclick="loadSample()">Load sample</button>
       <button class="ghost" onclick="clearAll()">Clear</button>
+      <input type="file" id="fileInput" accept=".eml,message/rfc822,text/plain">
     </div>
     <div class="hint">
       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
       Everything runs in your browser. Nothing is uploaded or transmitted.
     </div>
+
+    <details class="fold">
+      <summary>How to get the email header</summary>
+      <div class="fold-body">
+        <h4>Outlook (Windows desktop)</h4>
+        <ol>
+          <li>Double-click the email to open it in its own window.</li>
+          <li>File &gt; Properties.</li>
+          <li>Copy everything in the <i>Internet headers</i> box and paste it above.</li>
+        </ol>
+        <h4>Outlook on the web / new Outlook</h4>
+        <ol>
+          <li>Open the email, click the three dots (...) at the top right of the message.</li>
+          <li>View &gt; View message source (or View message details).</li>
+          <li>Select all, copy, paste above.</li>
+        </ol>
+        <h4>Gmail (web browser)</h4>
+        <ol>
+          <li>Open the email, click the three dots next to Reply.</li>
+          <li>Show original.</li>
+          <li>Click <i>Download original</i> and drop the .eml file here, or <i>Copy to clipboard</i> and paste above.</li>
+        </ol>
+        <h4>Apple Mail (Mac)</h4>
+        <ol>
+          <li>Select the email.</li>
+          <li>View &gt; Message &gt; Raw Source (Option+Cmd+U).</li>
+          <li>Select all, copy, paste above. Or File &gt; Save As, format Raw Message Source, and drop the file here.</li>
+        </ol>
+        <div class="warn">Phone apps (Gmail, Outlook, Apple Mail on iPhone or Android) cannot show the header. Open the email on a computer, or forward it as an attachment to someone who can check it. Do not click anything in it meanwhile.</div>
+      </div>
+    </details>
+
+    <details class="fold">
+      <summary>My domains</summary>
+      <div class="fold-body">
+        Domains you trust and know well (your employer, your bank, your mail provider), one per line. Look-alikes of these, such as <i>examp1e.com</i> or <i>example-secure.com</i>, are flagged. Saved in this browser only.
+        <textarea id="myDomains" placeholder="example.com&#10;mybank.co.uk"></textarea>
+        <div class="row">
+          <button class="ghost" onclick="saveMyDomains()">Save</button><span class="saved-msg" id="savedMsg"></span>
+        </div>
+      </div>
+    </details>
   </div>
 
   <div id="result"></div>
@@ -372,7 +459,113 @@ const ICONS = {
 };
 const WARN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 22 20H2Z" stroke-linejoin="round"/><path d="M12 9.5v4.2M12 16.9h.01"/></svg>';
 
-const SAMPLE = `Delivered-To: jean-marc@example.com
+// ---------- HTML escaping: every value taken from the email goes through this ----------
+function esc(s){
+  return String(s==null?'':s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// ---------- Local settings (this browser only) ----------
+function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+
+// Simulation detector: off unless turned on in this browser with ?sim=1 (turn off with ?sim=0)
+(function(){
+  try{
+    const p = new URLSearchParams(location.search).get('sim');
+    if(p==='1') lsSet('hf_sim','1');
+    if(p==='0') lsSet('hf_sim','0');
+  }catch(e){}
+})();
+function simEnabled(){ return lsGet('hf_sim')==='1'; }
+
+function getMyDomains(){
+  return (lsGet('hf_mydomains')||'')
+    .split(/[\s,;]+/).map(d=>d.trim().toLowerCase().replace(/^@/,'').replace(/^www\./,'')).filter(Boolean);
+}
+function saveMyDomains(){
+  const v = document.getElementById('myDomains').value;
+  const ok = lsSet('hf_mydomains', v);
+  const msg = document.getElementById('savedMsg');
+  msg.textContent = ok ? 'Saved in this browser.' : 'Could not save (browser storage blocked).';
+  setTimeout(()=>{ msg.textContent=''; }, 2500);
+}
+
+// ---------- .eml file open / drag and drop ----------
+function loadFile(file){
+  if(!file) return;
+  if(/\.msg$/i.test(file.name)){
+    alert('Outlook .msg files are not supported yet. In Outlook, use File > Properties and copy the Internet headers instead.');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = ()=>{ document.getElementById('input').value = reader.result; analyze(); };
+  reader.readAsText(file);
+}
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.getElementById('myDomains').value = lsGet('hf_mydomains')||'';
+  document.getElementById('fileInput').addEventListener('change', e=>{ loadFile(e.target.files[0]); e.target.value=''; });
+  const dz = document.getElementById('dropZone');
+  ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.add('dragover'); }));
+  ['dragleave','drop'].forEach(ev=>dz.addEventListener(ev, e=>{ e.preventDefault(); dz.classList.remove('dragover'); }));
+  dz.addEventListener('drop', e=>{ const f = e.dataTransfer && e.dataTransfer.files[0]; if(f) loadFile(f); });
+});
+
+// ---------- Look-alike domain detection (offline) ----------
+const LOOKALIKE_BRANDS = ['paypal','microsoft','amazon','apple','google','netflix','hmrc','docusign','orange','office365','outlook','linkedin','facebook','instagram','whatsapp','coinbase','binance','hsbc','barclays','lloyds','natwest','santander','royalmail','fedex','icloud','adobe','dropbox','wetransfer','sharepoint','onedrive'];
+const CONFUSABLES = {'а':'a','е':'e','о':'o','р':'p','с':'c','у':'y','х':'x','і':'i','ј':'j','ѕ':'s','ԁ':'d','ɡ':'g','ӏ':'l','ο':'o','α':'a','ν':'v','τ':'t'};
+function normaliseLabel(s){
+  let t = s.toLowerCase().split('').map(c=>CONFUSABLES[c]||c).join('');
+  t = t.replace(/rn/g,'m').replace(/vv/g,'w').replace(/cl/g,'d')
+       .replace(/1/g,'l').replace(/0/g,'o').replace(/3/g,'e').replace(/5/g,'s').replace(/\$/g,'s').replace(/@/g,'a');
+  return t;
+}
+function editDistance1(a,b){
+  if(a===b) return false;
+  if(Math.abs(a.length-b.length)>1) return false;
+  let i=0,j=0,diff=0;
+  while(i<a.length && j<b.length){
+    if(a[i]===b[j]){ i++; j++; continue; }
+    if(++diff>1) return false;
+    if(a.length>b.length) i++; else if(b.length>a.length) j++; else { i++; j++; }
+  }
+  return diff + (a.length-i) + (b.length-j) === 1;
+}
+function siteLabel(domain){
+  const r = rootDomain(domain)||domain;
+  return r.split('.')[0];
+}
+function checkLookalike(domain, myDomains){
+  if(!domain) return null;
+  const d = domain.toLowerCase();
+  const root = rootDomain(d);
+  if(myDomains.some(m => root===rootDomain(m) || d===m || d.endsWith('.'+m))) return null;
+  if(/(^|\.)xn--/.test(d)) return 'uses an internationalised (punycode) name, which can disguise look-alike characters';
+  if(/[^\x00-\x7f]/.test(d)) return 'contains non-Latin characters that can look identical to normal letters';
+  const label = siteLabel(d);
+  const norm = normaliseLabel(label);
+  // Your own domains: substitutions, one-letter typos, and brand-plus-words (combosquatting)
+  for(const m of myDomains){
+    const mLabel = siteLabel(m);
+    if(mLabel.length < 4) continue;
+    const nm = normaliseLabel(mLabel);
+    if(d.includes(mLabel+'.') && label!==mLabel && /\.(com|net|org|fr|co)\./.test(d)) return 'puts your domain '+m+' in front of an unrelated domain ('+root+')';
+    if(label!==mLabel && (norm===nm || editDistance1(label,mLabel))) return 'looks like your domain '+m;
+    if(mLabel.length>=6 && label!==mLabel && norm.includes(nm)) return 'borrows the name of your domain '+m+' but is not it';
+  }
+  // Well-known brands: character substitutions, one-letter typos, brand.com.otherdomain tricks
+  for(const b of LOOKALIKE_BRANDS){
+    if(label===b) continue;
+    const nb = normaliseLabel(b);
+    if(new RegExp('(^|\\.)'+b+'\\.(com|net|org|co\\.uk|fr)\\.').test(d)) return 'puts "'+b+'" in front of an unrelated domain ('+root+')';
+    if(norm.includes(nb) && !label.includes(b) && normaliseLabel(label)!==label) return 'imitates "'+b+'" using look-alike characters';
+    if(b.length>=5 && editDistance1(label,b)) return 'is one letter away from "'+b+'"';
+  }
+  return null;
+}
+
+const SAMPLE = `Delivered-To: user@example.com
 Return-Path: <bounce@secure-paypa1-verify.com>
 Received: from mx1.secure-paypa1-verify.com (mx1.secure-paypa1-verify.com [185.220.101.44])
     by mx.google.com with ESMTPS id x9-20020a170902; Wed, 05 Aug 2026 03:14:22 -0700 (PDT)
@@ -387,7 +580,7 @@ Reply-To: paypal.support@mail-response-center.net
 Message-ID: <8823klsdf@mail-response-center.net>
 Subject: URGENT: Your account will be suspended - verify now
 Date: Wed, 05 Aug 2026 10:14:20 +0000
-To: jean-marc@example.com`;
+To: user@example.com`;
 
 function loadSample(){
   document.getElementById('input').value = SAMPLE;
@@ -417,13 +610,13 @@ function getAllHeaders(raw, name){
 
 function extractDomain(addr){
   if(!addr) return null;
-  const m = addr.match(/@([a-zA-Z0-9.\-]+)/);
-  return m ? m[1].toLowerCase() : null;
+  const m = addr.match(/@([^\s<>"'@;,()\[\]]+)/);
+  return m ? m[1].toLowerCase().replace(/\.$/,'') : null;
 }
 
 function extractEmail(field){
   if(!field) return null;
-  const m = field.match(/<?([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+)>?/);
+  const m = field.match(/<?([a-zA-Z0-9._%+\-]+@[^\s<>"'@;,()\[\]]+)>?/);
   return m ? m[1] : null;
 }
 
@@ -583,7 +776,8 @@ function analyze(){
     {name:'GoPhish', hdr:/^X-Gophish-[A-Za-z-]+:/im, host:null}
   ];
   const simHits = [];
-  SIM_VENDORS.forEach(v=>{
+  const simOn = simEnabled();
+  if(simOn) SIM_VENDORS.forEach(v=>{
     const ev = [];
     const hm = raw.match(v.hdr);
     if(hm) ev.push('header '+hm[0].replace(/:$/,''));
@@ -609,7 +803,7 @@ function analyze(){
     if(bypassSignals.length){
       findings.push({sev:'info',cat:'simulation',key:'Gateway allowlisting',detail:'Recipient organisation configured its mail gateway to let this message through: '+bypassSignals.join('; ')+'. Consistent with an internally approved simulation campaign.'});
     }
-  } else if(bypassSignals.length >= 2){
+  } else if(simOn && bypassSignals.length >= 2){
     findings.push({sev:'med',cat:'simulation',key:'Gateway allowlisting',detail:'Message bypassed normal filtering ('+bypassSignals.join('; ')+') but no known simulation-vendor signature was found. Could be an unrecognised simulation platform or an allowlisted third party. Verify with IT before trusting it.'});
   }
   const spf = authVerdict('spf');
@@ -656,17 +850,56 @@ function analyze(){
 
   const dkimD = dkimSig ? (dkimSig.match(/[; ]d=([a-zA-Z0-9.\-]+)/)||[])[1] : null;
 
+  // When DMARC passes, the From domain has authorised this message, so sending-service
+  // mismatches (Return-Path, DKIM d=) are expected and score nothing.
+  const dmarcPass = dmarc === 'pass';
   if(fromDomain && returnPathDomain && rootDomain(fromDomain) !== rootDomain(returnPathDomain)){
-    findings.push({sev:'high',cat:'alignment',key:'From / Return-Path',detail:'From domain ('+fromDomain+') and Return-Path domain ('+returnPathDomain+') do not match. Bounces route to a different organisation than the claimed sender — common in spoofing and bulk-spam infrastructure, though also occurs with legitimate ESPs/marketing platforms.'});
-    score += 20;
+    if(dmarcPass){
+      findings.push({sev:'info',cat:'alignment',key:'From / Return-Path',detail:'Return-Path ('+returnPathDomain+') differs from From ('+fromDomain+'), but DMARC passed, so the From domain authorised this sending service. Normal for newsletters and mailing platforms.'});
+    } else {
+      findings.push({sev:'high',cat:'alignment',key:'From / Return-Path',detail:'From domain ('+fromDomain+') and Return-Path domain ('+returnPathDomain+') do not match, and DMARC did not pass. Bounces route to a different organisation than the claimed sender, common in spoofing and bulk-spam infrastructure.'});
+      score += 20;
+    }
   }
   if(replyToDomain && fromDomain && rootDomain(replyToDomain) !== rootDomain(fromDomain)){
-    findings.push({sev:'high',cat:'alignment',key:'Reply-To mismatch',detail:'Reply-To ('+replyToDomain+') differs from From ('+fromDomain+'). Replies are redirected away from the apparent sender — a classic BEC/phishing pattern where the visible name looks right but responses go elsewhere.'});
-    score += 20;
+    if(dmarcPass){
+      findings.push({sev:'med',cat:'alignment',key:'Reply-To mismatch',detail:'Reply-To ('+replyToDomain+') differs from From ('+fromDomain+'). The sender is authenticated, but replies go elsewhere. Often a support desk; also how hijacked-account and invoice-fraud emails redirect replies. Check the Reply-To before answering.'});
+      score += 10;
+    } else {
+      findings.push({sev:'high',cat:'alignment',key:'Reply-To mismatch',detail:'Reply-To ('+replyToDomain+') differs from From ('+fromDomain+'). Replies are redirected away from the apparent sender, a classic phishing / invoice-fraud pattern where the visible name looks right but responses go elsewhere.'});
+      score += 20;
+    }
   }
   if(dkimD && fromDomain && rootDomain(dkimD) !== rootDomain(fromDomain)){
-    findings.push({sev:'med',cat:'alignment',key:'DKIM alignment',detail:'DKIM signing domain (d='+dkimD+') does not align with From domain ('+fromDomain+'). May be legitimate third-party sending infrastructure, but breaks DMARC alignment.'});
-    score += 12;
+    if(dmarcPass){
+      findings.push({sev:'info',cat:'alignment',key:'DKIM alignment',detail:'DKIM signing domain (d='+dkimD+') differs from From ('+fromDomain+'), but DMARC passed through another aligned check. Typical of third-party sending services.'});
+    } else {
+      findings.push({sev:'med',cat:'alignment',key:'DKIM alignment',detail:'DKIM signing domain (d='+dkimD+') does not align with From domain ('+fromDomain+'). May be legitimate third-party sending infrastructure, but breaks DMARC alignment.'});
+      score += 12;
+    }
+  }
+
+  // Look-alike domains: substituted characters, one-letter typos, punycode, brand.com.other tricks
+  const myDomains = getMyDomains();
+  const lookHits = [];
+  const seenLook = new Set();
+  [['From',fromDomain],['Reply-To',replyToDomain],['Return-Path',returnPathDomain]].forEach(([where,dom])=>{
+    if(!dom || seenLook.has(dom)) return;
+    const why = checkLookalike(dom, myDomains);
+    if(why){ seenLook.add(dom); lookHits.push(where+' domain '+dom+' '+why); }
+  });
+  try{
+    const bt = extractBodyText(raw);
+    [...new Set(extractUrls(bt).map(urlDomain).filter(Boolean))].forEach(dom=>{
+      const host = dom.replace(/:\d+$/,'');
+      if(seenLook.has(host)) return;
+      const why = checkLookalike(host, myDomains);
+      if(why){ seenLook.add(host); lookHits.push('Link to '+host+' '+why); }
+    });
+  }catch(e){}
+  if(lookHits.length){
+    findings.push({sev:'high',cat:'identity',key:'Look-alike domain',detail:lookHits.join('. ')+'. Look-alike domains can pass SPF, DKIM and DMARC because the attacker owns them; authentication passing does not clear this.'});
+    score += 25;
   }
   if(msgIdDomain && fromDomain && rootDomain(msgIdDomain) !== rootDomain(fromDomain)){
     findings.push({sev:'low',cat:'alignment',key:'Message-ID domain',detail:'Message-ID domain ('+msgIdDomain+') differs from From domain ('+fromDomain+'). Weak signal alone, but corroborates other mismatches if present.'});
@@ -711,6 +944,8 @@ function analyze(){
   }
 
   score = Math.max(0, Math.min(100, score));
+  // A look-alike domain is an impersonation attempt on its own, even when authentication passes
+  if(lookHits.length) score = Math.max(score, 55);
 
   // ---- SPAM / BULK-MAIL ASSESSMENT (separate axis from phishing risk) ----
   let spamScore = 0;
@@ -803,9 +1038,9 @@ function analyze(){
   spamScore = Math.max(0, Math.min(100, spamScore));
 
   let vClass, vLabel, vDesc;
-  if(score < 25){ vClass='v-low'; vLabel='LOW RISK'; vDesc='Authentication and alignment checks are broadly consistent with a legitimate sender. No exclusion of a well-crafted attack, but no strong red flags surfaced.'; }
-  else if(score < 55){ vClass='v-med'; vLabel='ELEVATED RISK'; vDesc='One or more inconsistencies detected. Could be legitimate (third-party ESP, forwarding, misconfigured DMARC) but warrants manual verification before trusting links, attachments, or requests in the body.'; }
-  else { vClass='v-high'; vLabel='HIGH RISK'; vDesc='Multiple strong indicators of spoofing or authentication failure. Treat as malicious unless independently verified through a channel other than this email.'; }
+  if(score < 25){ vClass='v-low'; vLabel='SENDER RISK: LOW'; vDesc='The sender looks like who it claims to be: authentication and domain checks are consistent. This does not make the content safe. A genuine account that has been hacked, or a well-prepared attacker domain, also looks like this.'; }
+  else if(score < 55){ vClass='v-med'; vLabel='SENDER RISK: MEDIUM'; vDesc='Some sender inconsistencies. Could be legitimate (mailing platform, forwarding, misconfigured DMARC), but verify the sender before trusting links, attachments or requests in the message.'; }
+  else { vClass='v-high'; vLabel='SENDER RISK: HIGH'; vDesc='Strong signs the sender is forged or impersonating someone. Do not click, open or reply. Check with the claimed sender through a different channel (phone, their official website).'; }
 
   let spamClass, spamLabel, spamDesc;
   if(spamScore < 20){ spamClass='spam-low'; spamLabel='LOW'; spamDesc='No meaningful bulk-mail or promotional-spam markers detected.'; }
@@ -840,9 +1075,11 @@ function analyze(){
   }
 
   html += `<div class="verdict-card ${vClass}">`;
-  html += `  <div class="gauge-wrap">${drawGauge(score, vClass)}<div class="gauge-label">${score}</div><div class="gauge-sub">RISK SCORE</div></div>`;
+  html += `  <div class="gauge-wrap">${drawGauge(score, vClass)}<div class="gauge-label">${score}</div><div class="gauge-sub">SENDER RISK</div></div>`;
   html += `  <div class="verdict-text"><div class="badge">${vLabel}</div><div class="desc">${vDesc}</div></div>`;
   html += `</div>`;
+
+  html += `<div class="scope-note">${ICONS.info}<div><b>Links and attachments are not checked.</b> This tool judges whether the sender is genuine, not whether the content is safe. Even at LOW, do not open unexpected attachments or enter passwords from a link: go to the website yourself instead.</div></div>`;
 
   html += `<div class="spam-card">`;
   html += `  <div><div class="s-label">Spam / Bulk-mail Signal</div><div class="s-desc">${spamDesc}</div></div>`;
@@ -852,7 +1089,7 @@ function analyze(){
   html += '<div class="section-title">Authentication</div>';
   html += '<div class="extract-card"><div class="extract-row"><div class="k">SPF / DKIM / DMARC</div><div class="v auth-pills">';
   [['SPF',spf],['DKIM',dkim],['DMARC',dmarc]].forEach(([label,val])=>{
-    html += `<span class="pill ${pillClass(val)}">${label}: ${val ? val.toUpperCase() : 'N/A'}</span>`;
+    html += `<span class="pill ${pillClass(val)}">${label}: ${val ? esc(val.toUpperCase()) : 'N/A'}</span>`;
   });
   html += '</div></div></div>';
 
@@ -865,8 +1102,8 @@ function analyze(){
       const catLabel = f.cat ? f.cat : 'structure';
       html += `<div class="finding sev-${f.sev}">
         <span class="sev-icon">${ICONS[f.sev]}</span>
-        <span class="f-key"><span class="cat-chip cat-${catLabel}">${catLabel}</span>${f.key}</span>
-        <span class="f-detail">${f.detail}</span>
+        <span class="f-key"><span class="cat-chip cat-${esc(catLabel)}">${esc(catLabel)}</span>${esc(f.key)}</span>
+        <span class="f-detail">${esc(f.detail)}</span>
       </div>`;
     });
     html += '</div>';
@@ -874,14 +1111,14 @@ function analyze(){
 
   html += '<div class="section-title">Extracted Fields</div>';
   html += '<div class="extract-card">';
-  html += `<div class="extract-row"><div class="k">From</div><div class="v">${fromRaw||'—'}</div></div>`;
-  html += `<div class="extract-row"><div class="k">Return-Path</div><div class="v">${returnPath||'—'}</div></div>`;
-  html += `<div class="extract-row"><div class="k">Reply-To</div><div class="v">${replyTo||'—'}</div></div>`;
-  html += `<div class="extract-row"><div class="k">Message-ID</div><div class="v">${messageId||'—'}</div></div>`;
-  html += `<div class="extract-row"><div class="k">DKIM d=</div><div class="v">${dkimD||'—'}</div></div>`;
+  html += `<div class="extract-row"><div class="k">From</div><div class="v">${esc(fromRaw||'—')}</div></div>`;
+  html += `<div class="extract-row"><div class="k">Return-Path</div><div class="v">${esc(returnPath||'—')}</div></div>`;
+  html += `<div class="extract-row"><div class="k">Reply-To</div><div class="v">${esc(replyTo||'—')}</div></div>`;
+  html += `<div class="extract-row"><div class="k">Message-ID</div><div class="v">${esc(messageId||'—')}</div></div>`;
+  html += `<div class="extract-row"><div class="k">DKIM d=</div><div class="v">${esc(dkimD||'—')}</div></div>`;
   html += `<div class="extract-row"><div class="k">Received hops</div><div class="v">${receivedAll.length}</div></div>`;
   if(bodyLinkDomains.length > 0){
-    html += `<div class="extract-row"><div class="k">Body link domains</div><div class="v">${bodyLinkDomains.join(', ')}</div></div>`;
+    html += `<div class="extract-row"><div class="k">Body link domains</div><div class="v">${esc(bodyLinkDomains.join(', '))}</div></div>`;
   }
   html += '</div>';
 
@@ -890,7 +1127,7 @@ function analyze(){
     html += '<div class="extract-card"><div class="extract-row"><div class="k">Status</div><div class="v">MIME body decoded and scanned for links, brand mentions, and duplicated text (see SPAM-tagged findings above for anything it triggered).</div></div></div>';
   }
 
-  html += '<div class="footer-note">Heuristic assessment based on header structure, standard authentication mechanisms (SPF/DKIM/DMARC), and bulk-mail/spam markers, plus a best-effort scan of the MIME body when one is included in the paste (link domains, brand-vs-link mismatch, duplicated boilerplate). Risk Score and Spam Signal are independent axes — a message can be authenticated and low-risk yet still be unwanted bulk mail, or vice versa. None of this confirms ground truth, and the body scan only runs on what you paste — omit the body and you get header-only results. Corroborate HIGH readings with a reputation check on the sending IP/domain, or verify with the claimed sender through an independent channel before acting.</div>';
+  html += '<div class="footer-note">Sender Risk is a heuristic assessment of whether the sender is genuine. It does not scan links or attachments, and a hacked genuine account will score LOW. It is based on header structure, standard authentication mechanisms (SPF/DKIM/DMARC), and bulk-mail/spam markers, plus a best-effort scan of the MIME body when one is included in the paste (link domains, brand-vs-link mismatch, duplicated boilerplate). Risk Score and Spam Signal are independent axes — a message can be authenticated and low-risk yet still be unwanted bulk mail, or vice versa. None of this confirms ground truth, and the body scan only runs on what you paste — omit the body and you get header-only results. Corroborate HIGH readings with a reputation check on the sending IP/domain, or verify with the claimed sender through an independent channel before acting.</div>';
 
   result.innerHTML = html;
 }
